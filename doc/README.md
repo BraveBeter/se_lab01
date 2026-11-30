@@ -171,10 +171,10 @@ Git 开发过程保留方案、领域、命令与 IO、测试、文档等五次�
 
 # Lab1 Phase 2：CLI 内核与扩展点（成员 A）
 
-本节记录 Phase 2 中 CLI 微内核与四类扩展点的设计与实现，范围覆盖成员 A 交付的扩展点契约、每实例注册表与暂存回滚边界、默认装配迁移（6 种图形 + 19 条命令）、树装饰与复合容器接缝、属性事务分发、ADR 1 以及 Phase 1 字节级回归。正式外部插件（`box`、`modified-star`、`stats`、`dir`）、配置文件加载器、VSCode 扩展和 DSH 插件分别由成员 B/C/D 基于本节契约实现，本分支仅以测试插件和夹具完成全链路验证。
+本节记录 Phase 2 中 CLI 微内核与四类扩展点的设计与实现，对应 `main` 当前的「框架可扩展」过程节点（PR #2 已合入 `main`，Phase 1 `final` 标签保留于 `e422167`）。范围覆盖成员 A 交付的扩展点契约、每实例注册表与暂存回滚边界、默认装配迁移（6 种图形 + 19 条命令）、树装饰与复合容器接缝、属性事务分发、ADR 1、Phase 1 字节级回归以及初始 `docs/metrics/` 生成脚本。正式外部插件（`box`、`modified-star`、`stats`、`dir`）、配置文件加载器、VSCode 扩展和 DSH 插件分别由成员 B/C/D 基于本节契约继续集成，内核侧当前以测试插件与夹具完成全链路验证。
 
 - 完整接口参考：[Phase 2 扩展接口文档](phase2-extension-api.md)
-- 需求与计划归档：[Phase 2 作业原文](../docx/phase_cli_2-研-1.md) · [成员 A 实施计划](../docx/phase2-cli-kernel.md)
+- 需求与计划归档：[Phase 1 作业原文](../docx/phase_cli_1.md) · [Phase 2 作业原文](../docx/phase_cli_2-研-1.md) · [成员 A 实施计划](../docx/phase2-cli-kernel.md)
 - 代码度量报告（Git 历史自动生成）：[CLI 重构度量报告](../docs/metrics/README.md) · [文件清单与职责](../docs/metrics/file-inventory.md)（运行 `npm run metrics` 从 `final` 对比 `p2` 或当前 `HEAD` 复现）
 
 ## 扩展点清单
@@ -232,6 +232,18 @@ PLG --> EXT : 仅依赖公开抽象与扩展点
   - `Editor.onEvent`（`init` / `read` / `save` / `canvas` / `edit` / `undo` / `redo`）与 `TreeRenderState`（`savedDocument`、`revision`、`hasSavedBaseline`）供 `modified-star` 封装独立实例状态机；`TreeFormatter` 对根行、后代行与 `tree <id>` 子树根行统一按注册顺序拼接非空行尾标签。
 - **对接成员 D（`stats` 与 `dir`）**：`Editor.viewDocument()` 返回按原文档子节点顺序构建的深冻 `ReadonlyDocumentView`（`stats` 可按 DFS 统计叶子与容器，不触碰历史）；`Editor.hasDocument` 允许不依赖当前文档的命令（如 `dir`）在 `init` / `read` 之前直接执行。
 
+### 装配路径支持与第 7 节交付对照
+
+- **方式 A / 方式 B 统一注册路径**：内核与默认装配通过 [AppRuntime.activatePlugin()](../src/assembly/AppRuntime.ts) 与 [PluginRegistry.activatePlugin()](../src/application/PluginRegistry.ts) 对外暴露同一条暂存校验与注册通道；方式 A 在组合根调用 `activatePlugin(plugin)`，方式 B 由成员 B 的外层加载器解析 `plugins.config.json` 与插件 `package.json` 的 `contributes` 后传入 `activatePlugin(plugin, options, contributes)`，两条路径共享完全相同的 `StagedPluginContext` 校验、清单比对与回滚逻辑。
+- **阶段交付状态对照（第 7 节）**：
+
+| 第 7 节交付项 | 当前状态 | 负责方与说明 |
+| --- | --- | --- |
+| 四类扩展点接口、默认装配迁移、Phase 1 字节回归与接口文档 | **已完成（已合入 `main`）** | 成员 A（见扩展点清单、[phase2-extension-api.md](phase2-extension-api.md)） |
+| `docs/metrics/` 生成脚本与「框架可扩展」初始度量 | **已完成（待 `p2` 后刷新）** | [GenerateMetrics.ts](../scripts/GenerateMetrics.ts) 与 [docs/metrics/README.md](../docs/metrics/README.md)；打 `p2` 后运行 `npm run metrics` 即可对比 `final..p2` |
+| ADR（≥ 3 条） | **已完成 ADR 1，待补其余 ADR** | 已交付 [ADR 0001](adr/0001-attribute-handler-transaction.md)；读回降级 / dirty 语义与祖先传播 / 清单校验时机等 ADR 由成员 B/C 补充 |
+| 正式插件（`stats`、`dir`、`box`、`modified-star`）、配置加载器、`plugins.config.json` 与双装配对比、VSCode 扩展 A.1–A.3、tag `p2` | **待后续节点完成** | 分别由成员 B/C/D 基于本仓库公开接口完成并由成员 B 统筹打 `p2` 标签 |
+
 ## ADR 索引
 
 - [ADR 0001：AttributeHandler 访问契约、冲突裁决与事务回滚](adr/0001-attribute-handler-transaction.md)
@@ -246,9 +258,10 @@ PLG --> EXT : 仅依赖公开抽象与扩展点
 | 隔离运行时仓储注入 | 测试中构造 `MemoryRepository` 时传入了另一个 `AppRuntime` 的 `codec`，导致自定义 `ShapeProvider` 读回退化为 `rect` | 让自定义 `SvgRepository` 绑定同一 `AppRuntime.codec`，并补充 `AppRuntime` 隔离测试核验互不串扰 |
 | 同父级重排 vs 保护子部件 | `SvgDocument.bringFront`/`sendBack` 原实现先 `detach` 再插回，会误触发 `Group.remove` 中的 `assertCanDetach` | 在 `Group.add` 对同父级重排采用列表原地移动，`SvgDocument.bringFront`/`sendBack` 直接调用 `parent.add`，保留 `delete`/`addto`/`group` 拦截 |
 | 重叠暂存事务原子性 | `PluginRegistry.beginStaging().commit` 若逐类写入后半途遇到后类重名，可能留下前几类已写入状态 | 在 `commit` 写入任何注册表前先对四类暂存项统一执行 `has(category, name)` 预校验 |
+| 代码度量词法与类方法识别 | 初始 `MetricsAnalyzer` 中模板插值未递增 `braceDepth`、方法检测遗漏前置 `}` 且 `import type`/纯导出文件被计为 CC=1 | 修正 `scanTemplateSegment` 大括号配对、`isClassMemberStart` 允许 `}` 前驱并跳过顶层 `import`/`export` 重导出，经 [metrics.test.ts](../tests/metrics.test.ts) 回归验证 |
 
 ### 一致性自查与质量保证
 
 - **Phase 1 字节回归**：`tests/phase1-baseline.test.ts` 从独立检出的 `e422167`（`final`）录制 `--help`、REPL、`phase1-session`、`all-commands`、`error-script` 原始 `stdout`/`stderr`/退出码/生成 SVG 及 `DemoBuilder` 产物，迁移后全部零字节差异通过（关闭了任何候选输出自动覆盖基线的路径）。
-- **静态依赖与分派检查**：`ShapeFactory.ts` 零具体图形导入；`CommandParser.ts` 零具体命令导入；`src/domain/` 仅依赖领域内部；`src/application/` 核心仅依赖 `domain` 与应用核心；`src/infrastructure/` 仅依赖 `domain` 与 `SvgRepository`。
-- **完整验证**：`npm run check`（严格 TypeScript 检查 + 全部自动化测试 + 生产构建）全部通过，`scripts/DemoBuilder.ts` 与 `tests/*.test.ts` 严格类型检查通过，`dist/presentation/main.js` 编译产物验证通过。
+- **静态依赖与分派检查**：63 个 CLI 源文件（`53` 个内核 + `10` 个装配处）依赖方向 0 违规；`ShapeFactory.ts` 零具体图形导入；`CommandParser.ts` 零具体命令导入；`src/domain/` 仅依赖领域内部；`src/application/` 核心仅依赖 `domain` 与应用核心；`src/infrastructure/` 仅依赖 `domain` 与 `SvgRepository`。
+- **完整验证与度量产出**：`npm run check`（严格 TypeScript 检查 + 63/63 项自动化测试 + 生产构建）全部通过，`scripts/*.ts` 与 `tests/*.test.ts` 严格类型检查通过，`dist/presentation/main.js` 编译产物验证通过；`npm run metrics` 从 Git 历史（`final..6adb54e`）生成初始 `docs/metrics/` 报告与文件职责清单。

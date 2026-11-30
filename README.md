@@ -1,12 +1,12 @@
-# SVG 编辑器 CLI · Lab1 Phase 1
+# SVG 编辑器 CLI · Lab1（Phase 1 & Phase 2 内核）
 
 Git 仓库：[https://github.com/MAK1MAAaa/se_lab01](https://github.com/MAK1MAAaa/se_lab01)
 
-最终提交标签：[final](https://github.com/MAK1MAAaa/se_lab01/tree/final)
+Phase 1 基线标签：[final](https://github.com/MAK1MAAaa/se_lab01/tree/final)（当前 `main` 已合入 Phase 2 成员 A 的 CLI 插件式内核与初始代码度量；待全组插件完成后统一打 `p2` 标签）
 
-作业提交文件：[doc/README.md](doc/README.md)，包含仓库地址、架构方案、过程记录、一致性自查与质量保证手段，可单独提交。
+作业提交文件：[doc/README.md](doc/README.md)，包含仓库地址、架构方案、扩展点清单、过程记录、一致性自查与质量保证手段，可单独提交。
 
-TypeScript 面向对象实现，支持六种 SVG 元素、嵌套分组、文件读写、逐命令撤销和重做。架构与过程见 [doc/README.md](doc/README.md)，逐项验收证据见 [需求复核报告](doc/requirement-checklist.md)，原始任务见 [phase_cli_1.md](phase_cli_1.md)。
+TypeScript 面向对象实现，默认内置六种 SVG 元素与 19 条命令，并已开放四类插件扩展点。架构与过程见 [doc/README.md](doc/README.md)，扩展接口见 [doc/phase2-extension-api.md](doc/phase2-extension-api.md)，Phase 1 逐项验收证据见 [需求复核报告](doc/requirement-checklist.md)，任务原文归档见 [docx/](docx/)（[Phase 1](docx/phase_cli_1.md) · [Phase 2](docx/phase_cli_2-研-1.md)）。
 
 ## 运行
 
@@ -23,6 +23,7 @@ npm run cli
 npm run cli -- --help
 npm run cli -- --script examples/flowchart.commands
 npm run check
+npm run metrics
 ```
 
 流程图脚本保存到项目根的 examples/flowchart.svg，可用浏览器打开。外部 SVG 示例为 [examples/other.svg](examples/other.svg)。
@@ -71,11 +72,11 @@ set 支持 fill/stroke/stroke-width、对应类型的几何属性，以及 text 
 
 ## 实现边界
 
-只支持 rect/circle/ellipse/line/text/g，不实现 box、插件加载、path、tspan 或完整 SVG/CSS。输入要求 SVG 命名空间；根尺寸支持无单位数值或 px。缺 id 自动补名并警告，未知元素和畸形输入报错。
+默认内置装配保持 Phase 1 兼容范围：只内置 `rect`/`circle`/`ellipse`/`line`/`text`/`g`，未加载外部插件时不内置 `box`、`stats`、`dir`、`modified-star`、配置加载器、`path`、`tspan` 或完整 SVG/CSS；扩展能力通过下节的四个插件扩展点接入。输入要求 SVG 命名空间；根尺寸支持无单位数值或 px。缺 id 自动补名并警告，未知元素和畸形输入报错。
 
 transform、字体属性、根 viewBox 等可保留，几何操作使用局部坐标。group/addto/ungroup 不重算世界坐标或补偿父级样式，重挂后可能改变视觉效果；scale 不修改 font-size 等样式。group 在画布根末尾创建并按原树顺序收编；按任务约定，根级组禁止 ungroup。
 
-npm run check 包含严格类型检查、行为测试与构建。复核新增保存默认路径及 XML CR 字符往返回归，当前 34 项测试通过；具体核验范围与 Git 状态见 [工程记录](doc/README.md) 和 [复核报告](doc/requirement-checklist.md)。
+`npm run check` 包含严格类型检查、全部行为与契约测试及生产构建，当前 63 项测试通过；具体核验范围与 Git 状态见 [工程记录](doc/README.md) 和 [Phase 1 复核报告](doc/requirement-checklist.md)。
 
 ## 可视化命令回放（附加展示）
 
@@ -100,11 +101,12 @@ npm run cli -- --script examples/flowchart-polished.commands
 
 ## Phase 2：CLI 内核与扩展点（成员 A）
 
-分支 `phase2/cli-kernel` 在保留 Phase 1 `final` 标签及全部原有行为的前提下，将内置 6 种图形与 19 条命令迁移至显式插件注册机制，对外开放 `ShapeProvider`、`CommandProvider` / `Command`、`TreeDecorator`、`AttributeHandler` 四个扩展点与 `PluginContext` / `PluginRegistry`：
+`main` 分支已合入成员 A 的 Phase 2 内核重构（PR #2 已合并，Phase 1 `final` 标签完整保留在 `e422167`）。内核将内置 6 种图形与 19 条命令迁移至显式插件注册机制，对外开放 `ShapeProvider`、`CommandProvider` / `Command`、`TreeDecorator`、`AttributeHandler` 四个扩展点与 `PluginContext` / `PluginRegistry`：
 
 - 扩展点清单、模块依赖图与工程记录：[doc/README.md](doc/README.md#lab1-phase-2cli-内核与扩展点成员-a)
 - 完整扩展接口文档（面向插件与装配开发）：[doc/phase2-extension-api.md](doc/phase2-extension-api.md)
 - 属性事务 ADR：[doc/adr/0001-attribute-handler-transaction.md](doc/adr/0001-attribute-handler-transaction.md)
-- 需求与实施计划归档：[docx/phase_cli_2-研-1.md](docx/phase_cli_2-研-1.md) · [docx/phase2-cli-kernel.md](docx/phase2-cli-kernel.md)
+- CLI 代码度量报告（由 `npm run metrics` 从 Git 历史自动生成）：[docs/metrics/README.md](docs/metrics/README.md) · [文件清单与职责](docs/metrics/file-inventory.md)
+- 需求与实施计划归档：[docx/phase_cli_1.md](docx/phase_cli_1.md) · [docx/phase_cli_2-研-1.md](docx/phase_cli_2-研-1.md) · [docx/phase2-cli-kernel.md](docx/phase2-cli-kernel.md)
 
-运行 `npm run check` 可执行严格 TypeScript 检查、60 项自动化测试（含 Phase 1 冻结字节基线与四类扩展点测试）及生产构建。
+运行 `npm run check` 可执行严格 TypeScript 检查、63 项自动化测试（34 项 Phase 1 行为测试 + 6 项 Phase 1 冻结字节基线与 DemoBuilder 校验 + 20 项 Phase 2 扩展点/树装饰/容器/属性事务/集成测试 + 3 项代码度量测试）及生产构建。
