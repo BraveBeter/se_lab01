@@ -95,3 +95,16 @@ npm run cli -- --script examples/flowchart-polished.commands
 ```
 
 `scripts/DemoBuilder.ts` 仅为演示产物生成工具；字体模板只提供 SVG 已支持的根属性，未扩大 set 白名单或新增图形类型。原始 `examples/flowchart.commands` 和 CLI 入口继续保留。
+
+---
+
+## Phase 2：CLI 内核与扩展点（成员 A）
+
+分支 `phase2/cli-kernel` 在保留 Phase 1 `final` 标签及全部原有行为的前提下，将内置 6 种图形与 19 条命令迁移至显式插件注册机制，对外开放 `ShapeProvider`、`CommandProvider` / `Command`、`TreeDecorator`、`AttributeHandler` 四个扩展点与 `PluginContext` / `PluginRegistry`：
+
+- 扩展点清单、模块依赖图与工程记录：[doc/README.md](doc/README.md#lab1-phase-2cli-内核与扩展点成员-a)
+- 完整扩展接口文档（面向插件与装配开发）：[doc/phase2-extension-api.md](doc/phase2-extension-api.md)
+- 属性事务 ADR：[doc/adr/0001-attribute-handler-transaction.md](doc/adr/0001-attribute-handler-transaction.md)
+- 需求与实施计划归档：[docx/phase_cli_2-研-1.md](docx/phase_cli_2-研-1.md) · [docx/phase2-cli-kernel.md](docx/phase2-cli-kernel.md)
+
+运行 `npm run check` 可执行严格 TypeScript 检查、60 项自动化测试（含 Phase 1 冻结字节基线与四类扩展点测试）及生产构建。

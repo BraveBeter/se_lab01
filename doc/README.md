@@ -173,6 +173,9 @@ Git 开发过程保留方案、领域、命令与 IO、测试、文档等五次�
 
 本节记录 Phase 2 中 CLI 微内核与四类扩展点的设计与实现，范围覆盖成员 A 交付的扩展点契约、每实例注册表与暂存回滚边界、默认装配迁移（6 种图形 + 19 条命令）、树装饰与复合容器接缝、属性事务分发、ADR 1 以及 Phase 1 字节级回归。正式外部插件（`box`、`modified-star`、`stats`、`dir`）、配置文件加载器、VSCode 扩展和 DSH 插件分别由成员 B/C/D 基于本节契约实现，本分支仅以测试插件和夹具完成全链路验证。
 
+- 完整接口参考：[Phase 2 扩展接口文档](phase2-extension-api.md)
+- 需求与计划归档：[Phase 2 作业原文](../docx/phase_cli_2-研-1.md) · [成员 A 实施计划](../docx/phase2-cli-kernel.md)
+
 ## 扩展点清单
 
 插件统一通过公开出口 [src/extension/index.ts](../src/extension/index.ts) 导入领域抽象、命令基类与扩展点接口，不得导入内核内部实现或 `src/assembly/`。
