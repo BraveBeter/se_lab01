@@ -40,3 +40,4 @@ export type {
   TreeDecorator,
   TreeLineContext,
 } from '../application/TreeDecorator.js';
+export { TreeFormatter, type TreeRenderState } from '../application/TreeFormatter.js';

@@ -29,8 +29,8 @@ export class AppRuntime {
     this.registry = new PluginRegistry();
     this.codec = new SvgCodec(this.registry.shapes);
     this.repository = options.repository ?? new LocalSvgRepository(this.codec);
-    this.formatter = new TreeFormatter();
-    this.editor = new Editor(this.repository);
+    this.formatter = new TreeFormatter(() => this.registry.listTreeDecorators());
+    this.editor = new Editor(this.repository, (event) => this.registry.dispatchEditorEvent(event));
     this.parser = new CommandParser(this.registry.commands);
     this.runner = new CommandRunner(this.editor, this.parser);
     this.cli = new Cli(this.runner);
