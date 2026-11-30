@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300" width="500" height="300"><text id="escaped" x="10" y="30" data-note="&quot;&amp;&lt;&gt;'" data-ws="a&#13;&#10;&#9;b">中文 &amp; &lt; &gt; " ' a&#13;b c&#13;
+d</text><rect id="box1" x="20" y="40" width="80" height="50" fill="#4a90d9"/></svg>

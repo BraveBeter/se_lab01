@@ -1,0 +1,14 @@
+# Error paths and exit code 1
+tree
+init
+create rect r 1 2 3 4
+move r 5 6
+undo
+unknowncmd
+create box b 0 0 10 10 "t"
+set r label "x"
+set r width -1
+redo
+save err-out.svg
+undo
+show r

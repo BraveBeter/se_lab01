@@ -1,0 +1,18 @@
+svg-editor 0.1 — type 'help' for commands
+
+svg> svg> svg> canvas 400x300 created
+svg> g#node created
+svg> rect#r created in g#node
+svg> text#lbl created in g#node
+svg> g#node moved by (5,10)
+svg> error: no such shape: missing
+svg> g#node moved back by (-5,-10)
+svg> g#node moved by (5,10)
+svg> svg (400x300)
+└── g#node
+    ├── rect#r  x=15 y=30 w=30 h=40 fill=#4a90d9
+    └── text#lbl  (20,45) "开始 in node"
+svg> rect#r  parent=g#node
+  x=15 y=30 width=30 height=40
+  fill=#4a90d9
+svg> 

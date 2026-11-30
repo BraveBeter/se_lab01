@@ -1,0 +1,14 @@
+error: no document. use 'init' or 'read' first
+canvas 800x600 created
+rect#r created
+rect#r moved by (5,6)
+rect#r moved back by (-5,-6)
+error: unknown command: unknowncmd
+error: unknown shape type: box (is the plugin loaded?)
+error: unknown attribute: label
+error: width must be non-negative
+rect#r moved by (5,6)
+saved to err-out.svg (1 elements)
+error: undo not allowed after io command
+rect#r  parent=svg
+  x=6 y=8 width=3 height=4

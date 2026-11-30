@@ -1,0 +1,82 @@
+canvas 800x600 created
+canvas 800x600
+canvas resized to 500x350
+g#scene created
+rect#r1 created in g#scene
+circle#c1 created in g#scene
+ellipse#e1 created in g#scene
+line#l1 created in g#scene
+text#t1 created in g#scene
+g#sub created in g#scene
+rect#r2 created in g#sub
+svg (500x350)
+└── g#scene
+    ├── rect#r1  x=10 y=20 w=100 h=50 fill=#4a90d9
+    ├── circle#c1  cx=80 cy=90 r=15 fill=red
+    ├── ellipse#e1  cx=120 cy=140 rx=30 ry=20
+    ├── line#l1  (0,0) -> (100,100) stroke=black
+    ├── text#t1  (25,45) "中文 & 引号 \"label\""
+    └── g#sub
+        └── rect#r2  x=5 y=6 w=10 h=10
+g#scene
+├── rect#r1  x=10 y=20 w=100 h=50 fill=#4a90d9
+├── circle#c1  cx=80 cy=90 r=15 fill=red
+├── ellipse#e1  cx=120 cy=140 rx=30 ry=20
+├── line#l1  (0,0) -> (100,100) stroke=black
+├── text#t1  (25,45) "中文 & 引号 \"label\""
+└── g#sub
+    └── rect#r2  x=5 y=6 w=10 h=10
+rect#r1  parent=g#scene
+  x=10 y=20 width=100 height=50
+  fill=#4a90d9
+text#t1  parent=g#scene
+  x=25 y=45
+  text="中文 & 引号 \"label\""
+g#scene moved by (10,-5)
+g#scene scaled by 2
+rect#r1 updated: fill="#f5a623"
+rect#r1 updated: stroke="black"
+rect#r1 updated: stroke-width="2"
+text#t1 updated: text="新内容"
+rect#extra created
+g#combined created with 2 children
+g#combined brought to front
+g#combined sent to back
+rect#extra added to g#sub
+g#sub ungrouped
+rect#extra deleted
+rect#extra restored into g#scene
+rect#extra deleted
+init [w] [h]                          new canvas (default 800x600)
+read <file.svg>                        load SVG
+save [file.svg]                        save SVG
+canvas [w] [h]                         show or resize canvas
+create <type> <id> [params…] [in <gid>] create a shape
+  rect <id> <x> <y> <w> <h> [fill]
+  circle <id> <cx> <cy> <r> [fill]
+  ellipse <id> <cx> <cy> <rx> <ry> [fill]
+  line <id> <x1> <y1> <x2> <y2> [stroke]
+  text <id> <x> <y> "content"
+  g <id>
+delete <id>                            delete shape and descendants
+move <id> <dx> <dy>                     translate coordinates
+scale <id> <factor>                     scale coordinates and dimensions
+set <id> <attr> <value>                 set allowed attribute
+group <newGid> <id1> <id2>…              group existing shapes
+ungroup <gid>                          dissolve a nested group
+addto <gid> <id>                        reparent to group
+front <id> / back <id>                  change sibling z-order
+tree [id] / show <id>                   display structure or attributes
+undo / redo                            undo or redo one edit
+help                                   show commands
+Lines beginning with # are comments. Double-quote values containing spaces.
+End input with Ctrl-D. Only rect/circle/ellipse/line/text/g are built in.
+saved to all.svg (8 elements)
+saved to copy.svg (8 elements)
+saved to all.svg (8 elements)
+read cr-roundtrip.svg (2 elements)
+saved to cr-out.svg (2 elements)
+read cr-out.svg (2 elements)
+svg (500x300)
+├── text#escaped  (10,30) "中文 & < > \" ' a\rb c\r\nd"
+└── rect#box1  x=20 y=40 w=80 h=50 fill=#4a90d9

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="350" viewBox="0 0 500 350"><g id="combined"><rect id="r1" fill="#f5a623" x="40" y="30" width="200" height="100" stroke="black" stroke-width="2"/></g><g id="scene"><circle id="c1" fill="red" cx="180" cy="170" r="30"/><ellipse id="e1" cx="260" cy="270" rx="60" ry="40"/><line id="l1" stroke="black" x1="20" y1="-10" x2="220" y2="190"/><text id="t1" x="70" y="80">新内容</text><rect id="r2" x="30" y="2" width="20" height="20"/></g></svg>
