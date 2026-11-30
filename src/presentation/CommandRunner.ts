@@ -1,10 +1,11 @@
 import type { Editor } from '../application/Editor.js';
-import { CommandParser } from './CommandParser.js';
+import type { CommandParser } from './CommandParser.js';
 
 export class CommandRunner {
-  private readonly parser = new CommandParser();
-
-  constructor(private readonly editor: Editor) {}
+  constructor(
+    private readonly editor: Editor,
+    private readonly parser: CommandParser,
+  ) {}
 
   async run(line: string): Promise<readonly string[]> {
     try {

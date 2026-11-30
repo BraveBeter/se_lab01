@@ -6,7 +6,7 @@ import { SvgDocument } from '../domain/SvgDocument.js';
 import { SvgCodec } from './SvgCodec.js';
 
 export class LocalSvgRepository implements SvgRepository {
-  constructor(private readonly codec: SvgCodec = new SvgCodec()) {}
+  constructor(private readonly codec: SvgCodec) {}
 
   async read(path: string): Promise<{ document: SvgDocument; warnings: readonly string[] }> {
     let source: string;

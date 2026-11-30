@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Editor } from '../src/application/Editor.js';
+import { AppRuntime } from '../src/assembly/AppRuntime.js';
+import type { Editor } from '../src/application/Editor.js';
 import type { SvgRepository } from '../src/application/SvgRepository.js';
 import { SvgDocument } from '../src/domain/SvgDocument.js';
-import { CommandParser } from '../src/presentation/CommandParser.js';
-import { CommandRunner } from '../src/presentation/CommandRunner.js';
+import type { CommandParser } from '../src/presentation/CommandParser.js';
+import type { CommandRunner } from '../src/presentation/CommandRunner.js';
 
 class FakeRepository implements SvgRepository {
   readonly files = new Map<string, SvgDocument>();
@@ -26,10 +27,10 @@ class FakeRepository implements SvgRepository {
   }
 }
 
-function fixture(): { editor: Editor; runner: CommandRunner; repository: FakeRepository } {
+function fixture(): { editor: Editor; runner: CommandRunner; repository: FakeRepository; parser: CommandParser } {
   const repository = new FakeRepository();
-  const editor = new Editor(repository);
-  return { editor, runner: new CommandRunner(editor), repository };
+  const runtime = AppRuntime.create({ repository });
+  return { editor: runtime.editor, runner: runtime.runner, repository, parser: runtime.parser };
 }
 
 async function ok(runner: CommandRunner, command: string): Promise<string> {
@@ -51,12 +52,11 @@ async function commands(runner: CommandRunner, lines: readonly string[]): Promis
 }
 
 test('parser skips empty lines and whole-line comments, preserving color and quoted content', async () => {
-  const parser = new CommandParser();
+  const { runner, parser } = fixture();
   assert.equal(parser.parse(''), undefined);
   assert.equal(parser.parse('   '), undefined);
   assert.equal(parser.parse('# replay comment'), undefined);
   assert.equal(parser.parse('  # indented comment'), undefined);
-  const { runner } = fixture();
   await commands(runner, [
     'init',
     'create rect r 0 0 10 20 #ffffff',

@@ -45,6 +45,7 @@ export class SvgDocument {
     }
     // A subtree may only enter a document at its root; moving existing nodes uses addTo.
     if (shape.parent !== null) throw new Error(`shape already has a parent: ${shape.id}`);
+    for (const element of this.preorder([shape])) element.validateStructure();
     if (parent === undefined) this.roots.splice(index ?? this.roots.length, 0, shape);
     else parent.add(shape, index);
   }
@@ -72,6 +73,7 @@ export class SvgDocument {
       }
     }
     const ordered = this.preorder().filter((shape) => selected.has(shape));
+    for (const shape of ordered) shape.parent?.checkDetach(shape);
     const group = new Group(newId);
     // Cross-parent groups are created at the canvas root; DFS preserves visual order.
     for (const shape of ordered) {
@@ -84,6 +86,7 @@ export class SvgDocument {
 
   ungroup(id: string): void {
     const group = this.requireContainer(id);
+    if (!group.canUngroup) throw new Error(`cannot ungroup composite shape: ${id}`);
     const parent = group.parent;
     if (parent === null) throw new Error(`cannot ungroup top-level container: ${id}`);
     const index = parent.indexOf(group);
@@ -98,6 +101,7 @@ export class SvgDocument {
     for (let ancestor: Shape | null = destination; ancestor !== null; ancestor = ancestor.parent) {
       if (ancestor === shape) throw new Error(`cannot move a container into its own descendant: ${id}`);
     }
+    if (shape.parent !== destination) shape.parent?.checkDetach(shape);
     this.detach(shape);
     destination.add(shape);
   }
@@ -105,17 +109,27 @@ export class SvgDocument {
   bringFront(id: string): void {
     const shape = this.requireShape(id);
     const parent = shape.parent;
-    this.detach(shape);
-    if (parent === null) this.roots.push(shape);
-    else parent.add(shape);
+    if (parent === null) {
+      this.detach(shape);
+      this.roots.push(shape);
+    } else {
+      parent.add(shape);
+    }
   }
 
   sendBack(id: string): void {
     const shape = this.requireShape(id);
     const parent = shape.parent;
-    this.detach(shape);
-    if (parent === null) this.roots.unshift(shape);
-    else parent.add(shape, 0);
+    if (parent === null) {
+      this.detach(shape);
+      this.roots.unshift(shape);
+    } else {
+      parent.add(shape, 0);
+    }
+  }
+
+  validateStructure(): void {
+    for (const shape of this.preorder()) shape.validateStructure();
   }
 
   resize(width: number, height: number): void {
