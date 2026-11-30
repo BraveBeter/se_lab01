@@ -73,6 +73,18 @@ test('CyclomaticAnalyzer ignores comments, strings, optional chaining, and TS op
   assert.equal(codeMetrics.decisionPoints, 5);
   assert.equal(codeMetrics.cyclomaticComplexity, 7);
   assert.equal(codeMetrics.maxFunctionComplexity, 6);
+
+  const multiMethod = [
+    'export class Multi {',
+    '  first(a: number): string { return `val=${a > 0 ? a : 0}`; }',
+    '  second(b?: string): string { return b ?? "x"; }',
+    '}',
+  ].join('\n');
+  const multiMetrics = analyzer.analyze('src/application/Multi.ts', multiMethod, 'kernel');
+  assert.equal(multiMetrics.functionCount, 2);
+  assert.equal(multiMetrics.decisionPoints, 2);
+  assert.equal(multiMetrics.cyclomaticComplexity, 4);
+  assert.equal(multiMetrics.maxFunctionComplexity, 2);
 });
 
 test('MetricsGenerator computes exact final..HEAD CLI metrics and isolates VSCode files', () => {

@@ -171,8 +171,12 @@ export class CyclomaticAnalyzer {
       if (ch === '`') {
         i += 1;
         out.push('"');
-        i = this.scanTemplateSegment(source, i, out, templateBraceStack, braceDepth);
-        if (templateBraceStack.length === 0 || templateBraceStack.at(-1) !== braceDepth) {
+        const seg = this.scanTemplateSegment(source, i, out);
+        i = seg.nextIndex;
+        if (seg.enteredExpr) {
+          braceDepth += 1;
+          templateBraceStack.push(braceDepth);
+        } else {
           out.push('"');
         }
         lastNonWs = '"';
@@ -227,9 +231,13 @@ export class CyclomaticAnalyzer {
           braceDepth -= 1;
           pushPlaceholder(')');
           i += 1;
-          i = this.scanTemplateSegment(source, i, out, templateBraceStack, braceDepth);
-          if (templateBraceStack.length === 0 || templateBraceStack.at(-1) !== braceDepth) {
-            out.push(' ');
+          const seg = this.scanTemplateSegment(source, i, out);
+          i = seg.nextIndex;
+          if (seg.enteredExpr) {
+            braceDepth += 1;
+            templateBraceStack.push(braceDepth);
+          } else {
+            out.push('"');
           }
           lastNonWs = '"';
           lastWord = '';
@@ -269,9 +277,7 @@ export class CyclomaticAnalyzer {
     source: string,
     start: number,
     out: string[],
-    templateBraceStack: number[],
-    braceDepth: number,
-  ): number {
+  ): { nextIndex: number; enteredExpr: boolean } {
     let i = start;
     while (i < source.length) {
       const ch = source[i]!;
@@ -281,19 +287,17 @@ export class CyclomaticAnalyzer {
         continue;
       }
       if (ch === '$' && source[i + 1] === '{') {
-        templateBraceStack.push(braceDepth + 1);
-        // Emit grouping parens around template interpolation so expression stays valid
         out.push(' + (');
-        return i + 2;
+        return { nextIndex: i + 2, enteredExpr: true };
       }
       if (ch === '`') {
         out.push(' ');
-        return i + 1;
+        return { nextIndex: i + 1, enteredExpr: false };
       }
       out.push(ch === '\n' ? '\n' : ' ');
       i += 1;
     }
-    return i;
+    return { nextIndex: i, enteredExpr: false };
   }
 
   private canStartRegex(lastNonWs: string, lastWord: string): boolean {
@@ -405,6 +409,24 @@ export class CyclomaticAnalyzer {
         }
         i += 1;
         continue;
+      }
+
+      if (
+        activeFrames.length === 0
+        && classBraceDepth === null
+        && braceDepth === 0
+        && prev?.value !== '.'
+      ) {
+        if (token.value === 'import') {
+          while (i < tokens.length && tokens[i]!.value !== ';') i += 1;
+          i += 1;
+          continue;
+        }
+        if (token.value === 'export' && (next?.value === '{' || next?.value === '*' || (next?.value === 'type' && tokens[i + 2]?.value === '{'))) {
+          while (i < tokens.length && tokens[i]!.value !== ';') i += 1;
+          i += 1;
+          continue;
+        }
       }
 
       if (
@@ -584,7 +606,7 @@ export class CyclomaticAnalyzer {
     if (CONTROL_KEYWORDS.has(token.value)) return false;
     if (token.value === 'return' || token.value === 'throw' || token.value === 'new') return false;
     const prev = index > 0 ? tokens[index - 1] : undefined;
-    if (prev !== undefined && !['{', ';', 'public', 'private', 'protected', 'readonly', 'static', 'override', 'abstract', 'async', 'get', 'set'].includes(prev.value)) {
+    if (prev !== undefined && !['{', '}', ';', 'public', 'private', 'protected', 'readonly', 'static', 'override', 'abstract', 'async', 'get', 'set'].includes(prev.value)) {
       return false;
     }
     return true;

@@ -78,7 +78,11 @@ export class MetricsGenerator {
 
   resolveDefaultTargetRef(): string {
     try {
-      this.git(['rev-parse', '--verify', 'refs/tags/p2']);
+      execFileSync('git', ['rev-parse', '--verify', 'refs/tags/p2'], {
+        cwd: this.repoRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
       return 'p2';
     } catch {
       return 'HEAD';
