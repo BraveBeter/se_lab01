@@ -35,20 +35,22 @@ export class PluginRegistry {
     return new StagedPluginContext({
       hasCommitted: (category, name) => this.has(category, name),
       commit: (staged) => {
-        for (const shape of staged.shapes) this.shapes.register(shape);
-        for (const command of staged.commands) this.commands.register(command);
+        for (const shape of staged.shapes) {
+          if (this.has('shapes', shape.type)) throw new Error(`duplicate registration: shapes/${shape.type}`);
+        }
+        for (const command of staged.commands) {
+          if (this.has('commands', command.name)) throw new Error(`duplicate registration: commands/${command.name}`);
+        }
         for (const decorator of staged.decorators) {
-          if (this.decorators.has(decorator.name)) {
-            throw new Error(`duplicate registration: decorators/${decorator.name}`);
-          }
-          this.decorators.set(decorator.name, decorator);
+          if (this.has('decorators', decorator.name)) throw new Error(`duplicate registration: decorators/${decorator.name}`);
         }
         for (const handler of staged.attributes) {
-          if (this.attributeHandlers.has(handler.name)) {
-            throw new Error(`duplicate registration: attributes/${handler.name}`);
-          }
-          this.attributeHandlers.set(handler.name, handler);
+          if (this.has('attributes', handler.name)) throw new Error(`duplicate registration: attributes/${handler.name}`);
         }
+        for (const shape of staged.shapes) this.shapes.register(shape);
+        for (const command of staged.commands) this.commands.register(command);
+        for (const decorator of staged.decorators) this.decorators.set(decorator.name, decorator);
+        for (const handler of staged.attributes) this.attributeHandlers.set(handler.name, handler);
       },
     });
   }

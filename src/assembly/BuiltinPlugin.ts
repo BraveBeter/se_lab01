@@ -17,6 +17,7 @@ import { ShowCommand } from '../application/commands/ShowCommand.js';
 import { TreeCommand } from '../application/commands/TreeCommand.js';
 import { UndoCommand } from '../application/commands/UndoCommand.js';
 import { UngroupCommand } from '../application/commands/UngroupCommand.js';
+import type { AttributeDispatcher } from '../application/AttributeDispatcher.js';
 import type { Plugin, PluginContext } from '../application/PluginContext.js';
 import type { PluginRegistry } from '../application/PluginRegistry.js';
 import type { TreeFormatter } from '../application/TreeFormatter.js';
@@ -31,6 +32,7 @@ import { TextShapeProvider } from './shapes/TextShapeProvider.js';
 export interface BuiltinDependencies {
   readonly registry: PluginRegistry;
   readonly formatter: TreeFormatter;
+  readonly dispatcher: AttributeDispatcher;
 }
 
 /** Default assembly plugin registering Phase 1's 6 built-in shapes and 19 built-in commands. */
@@ -48,7 +50,7 @@ export class BuiltinPlugin implements Plugin {
     context.registerShape(new TextShapeProvider(parser));
     context.registerShape(new GroupShapeProvider(parser));
 
-    const { registry, formatter } = this.dependencies;
+    const { registry, formatter, dispatcher } = this.dependencies;
     const providers = [
       {
         name: 'init',
@@ -117,7 +119,7 @@ export class BuiltinPlugin implements Plugin {
         usage: 'set <id> <attr> <value>',
         description: 'set allowed attribute',
         helpLines: ['set <id> <attr> <value>                 set allowed attribute'],
-        create: (args: readonly string[]) => new SetCommand(args),
+        create: (args: readonly string[]) => new SetCommand(args, dispatcher),
       },
       {
         name: 'group',

@@ -1,3 +1,4 @@
+import { AttributeDispatcher } from '../application/AttributeDispatcher.js';
 import { Editor } from '../application/Editor.js';
 import type { Plugin, PluginManifestContributes } from '../application/PluginContext.js';
 import { PluginRegistry } from '../application/PluginRegistry.js';
@@ -20,6 +21,7 @@ export class AppRuntime {
   readonly codec: SvgCodec;
   readonly repository: SvgRepository;
   readonly formatter: TreeFormatter;
+  readonly dispatcher: AttributeDispatcher;
   readonly editor: Editor;
   readonly parser: CommandParser;
   readonly runner: CommandRunner;
@@ -30,6 +32,7 @@ export class AppRuntime {
     this.codec = new SvgCodec(this.registry.shapes);
     this.repository = options.repository ?? new LocalSvgRepository(this.codec);
     this.formatter = new TreeFormatter(() => this.registry.listTreeDecorators());
+    this.dispatcher = new AttributeDispatcher(() => this.registry.listAttributeHandlers());
     this.editor = new Editor(this.repository, (event) => this.registry.dispatchEditorEvent(event));
     this.parser = new CommandParser(this.registry.commands);
     this.runner = new CommandRunner(this.editor, this.parser);
@@ -38,6 +41,7 @@ export class AppRuntime {
     this.registry.activatePlugin(new BuiltinPlugin({
       registry: this.registry,
       formatter: this.formatter,
+      dispatcher: this.dispatcher,
     }));
   }
 
