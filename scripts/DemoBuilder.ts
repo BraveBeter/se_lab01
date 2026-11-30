@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { Editor } from '../src/application/Editor.js';
-import { TreeFormatter } from '../src/application/TreeFormatter.js';
-import { LocalSvgRepository } from '../src/infrastructure/LocalSvgRepository.js';
-import { SvgCodec } from '../src/infrastructure/SvgCodec.js';
-import { CommandRunner } from '../src/presentation/CommandRunner.js';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AppRuntime } from '../src/assembly/AppRuntime.js';
+import type { Editor } from '../src/application/Editor.js';
+import type { SvgRepository } from '../src/application/SvgRepository.js';
+import type { TreeFormatter } from '../src/application/TreeFormatter.js';
+import type { SvgCodec } from '../src/infrastructure/SvgCodec.js';
+import type { CommandRunner } from '../src/presentation/CommandRunner.js';
 
 interface DemoStep {
   readonly id: string;
@@ -26,11 +28,12 @@ interface DemoFrame {
 
 /** Builds replay evidence through the same parser, commands and history as the CLI. */
 export class DemoBuilder {
-  private readonly repository = new LocalSvgRepository();
-  private readonly editor = new Editor(this.repository);
-  private readonly runner = new CommandRunner(this.editor);
-  private readonly codec = new SvgCodec();
-  private readonly formatter = new TreeFormatter();
+  private readonly runtime = AppRuntime.create();
+  private readonly repository: SvgRepository = this.runtime.repository;
+  private readonly editor: Editor = this.runtime.editor;
+  private readonly runner: CommandRunner = this.runtime.runner;
+  private readonly codec: SvgCodec = this.runtime.codec;
+  private readonly formatter: TreeFormatter = this.runtime.formatter;
   private readonly outputDirectory = join('opendesign', 'mockups', 'cli-showcase');
 
   private readonly steps: readonly DemoStep[] = [
@@ -140,4 +143,7 @@ export class DemoBuilder {
   }
 }
 
-await new DemoBuilder().build();
+const entry = process.argv[1];
+if (entry !== undefined && resolve(entry) === fileURLToPath(import.meta.url)) {
+  await new DemoBuilder().build();
+}

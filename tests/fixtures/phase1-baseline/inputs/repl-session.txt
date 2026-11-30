@@ -1,0 +1,12 @@
+# stdin REPL session
+
+init 400 300
+create g node
+create rect r 10 20 30 40 #4a90d9 in node
+create text lbl 15 35 "开始 in node" in node
+move node 5 10
+move missing 1 2
+undo
+redo
+tree
+show r

@@ -14,7 +14,7 @@ export class SvgCodec {
   private static readonly namespace = 'http://www.w3.org/2000/svg';
   private static readonly numberPattern = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
 
-  constructor(private readonly factory: ShapeFactory = new ShapeFactory()) {}
+  constructor(private readonly factory: ShapeFactory) {}
 
   decode(source: string): { document: SvgDocument; warnings: readonly string[] } {
     try {
@@ -117,31 +117,44 @@ export class SvgCodec {
     counters: Map<string, number>,
     warnings: string[],
   ): Shape {
-    const type = element.localName ?? element.tagName;
+    const tagName = element.localName ?? element.tagName;
     let id = element.getAttribute('id');
     if (id === null) {
-      let sequence = counters.get(type) ?? 0;
+      let sequence = counters.get(tagName) ?? 0;
       do {
         sequence += 1;
-        id = `${type}${sequence}`;
+        id = `${tagName}${sequence}`;
       } while (usedIds.has(id));
-      counters.set(type, sequence);
+      counters.set(tagName, sequence);
       usedIds.add(id);
-      warnings.push(`warning: assigned id ${id} to unnamed <${type}>`);
+      warnings.push(`warning: assigned id ${id} to unnamed <${tagName}>`);
     }
     const attributes = this.readAttributes(element);
     delete attributes.id;
-    const shape = this.factory.fromAttributes(type, id, attributes, element.textContent ?? undefined);
-    const children = this.elementChildren(element);
-    if (shape.isContainer) {
+    const provider = this.factory.resolveSvgProvider(tagName, attributes);
+    const childElements = this.elementChildren(element);
+    if (provider.isContainer) {
       this.rejectNonWhitespaceText(element);
-      for (const child of children) {
-        shape.asContainer().add(this.readShape(child, usedIds, counters, warnings));
-      }
-    } else {
-      if (children.length > 0) throw new Error(`<${type}> cannot contain child elements`);
-      if (shape.textContent === undefined) this.rejectNonWhitespaceText(element);
+      const children = childElements.map((child) => this.readShape(child, usedIds, counters, warnings));
+      return provider.fromSvg({
+        id,
+        tagName,
+        attributes,
+        textContent: undefined,
+        children,
+        warn: (message: string) => warnings.push(message),
+      });
     }
+    if (childElements.length > 0) throw new Error(`<${tagName}> cannot contain child elements`);
+    const shape = provider.fromSvg({
+      id,
+      tagName,
+      attributes,
+      textContent: element.textContent ?? undefined,
+      children: [],
+      warn: (message: string) => warnings.push(message),
+    });
+    if (shape.textContent === undefined) this.rejectNonWhitespaceText(element);
     return shape;
   }
 
@@ -197,7 +210,7 @@ export class SvgCodec {
   }
 
   private writeShape(xml: XmlDocument, shape: Shape): XmlElement {
-    const element = xml.createElementNS(SvgCodec.namespace, shape.type);
+    const element = xml.createElementNS(SvgCodec.namespace, shape.svgTag);
     element.setAttribute('id', shape.id);
     this.writeAttributes(element, shape.attributes);
     if (shape.textContent !== undefined) {

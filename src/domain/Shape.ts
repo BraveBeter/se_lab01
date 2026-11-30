@@ -34,12 +34,17 @@ export abstract class Shape {
   }
 
   get id(): string { return this.shapeId; }
+  get svgTag(): string { return this.type; }
   get label(): string { return `${this.type}#${this.id}`; }
+  get treeLabel(): string { return `${this.svgTag}#${this.id}`; }
   get parent(): Group | null { return this.owner; }
   get children(): readonly Shape[] { return Object.freeze([]); }
   get attributes(): Readonly<Record<string, string>> { return Object.freeze({ ...this.values }); }
   get textContent(): string | undefined { return undefined; }
   get isContainer(): boolean { return false; }
+  get canUngroup(): boolean { return this.isContainer; }
+
+  validateStructure(): void {}
 
   asContainer(): Group { throw new Error(`not a container: ${this.id}`); }
 

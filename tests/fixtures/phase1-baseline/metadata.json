@@ -1,0 +1,86 @@
+{
+  "baselineCommit": "e42216708a9362f8fa2f50491267eebe04db5c88",
+  "baselineTag": "final",
+  "nodeVersion": "v24.22.3",
+  "lockfileSha256": "7ccac2f58e5d86f6757f34e62ced430ab821ba07b138ab14911111a46c4a46e3",
+  "captureCommand": "node --import tsx <isolated-e422167>/src/presentation/main.ts",
+  "scenarios": [
+    {
+      "name": "help",
+      "args": [
+        "--help"
+      ],
+      "stdinFile": null,
+      "copyInputs": [],
+      "expectedFiles": [],
+      "exitCode": 0,
+      "stdoutBytes": 1375,
+      "stderrBytes": 0
+    },
+    {
+      "name": "repl",
+      "args": [],
+      "stdinFile": "repl-session.txt",
+      "copyInputs": [],
+      "expectedFiles": [],
+      "exitCode": 0,
+      "stdoutBytes": 510,
+      "stderrBytes": 0
+    },
+    {
+      "name": "phase1-session",
+      "args": [
+        "--script",
+        "phase1-session.txt"
+      ],
+      "stdinFile": null,
+      "copyInputs": [
+        "phase1-session.txt",
+        "other.svg"
+      ],
+      "expectedFiles": [
+        "demo.svg"
+      ],
+      "exitCode": 1,
+      "stdoutBytes": 1077,
+      "stderrBytes": 0
+    },
+    {
+      "name": "all-commands",
+      "args": [
+        "--script",
+        "all-commands-script.txt"
+      ],
+      "stdinFile": null,
+      "copyInputs": [
+        "all-commands-script.txt",
+        "cr-roundtrip.svg"
+      ],
+      "expectedFiles": [
+        "all.svg",
+        "copy.svg",
+        "cr-out.svg"
+      ],
+      "exitCode": 0,
+      "stdoutBytes": 3141,
+      "stderrBytes": 0
+    },
+    {
+      "name": "error-script",
+      "args": [
+        "--script",
+        "error-script.txt"
+      ],
+      "stdinFile": null,
+      "copyInputs": [
+        "error-script.txt"
+      ],
+      "expectedFiles": [
+        "err-out.svg"
+      ],
+      "exitCode": 1,
+      "stdoutBytes": 435,
+      "stderrBytes": 0
+    }
+  ]
+}

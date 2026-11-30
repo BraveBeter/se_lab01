@@ -3,10 +3,10 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { LocalSvgRepository } from '../src/infrastructure/LocalSvgRepository.js';
-import { SvgCodec } from '../src/infrastructure/SvgCodec.js';
+import { AppRuntime } from '../src/assembly/AppRuntime.js';
 
-const codec = new SvgCodec();
+const runtime = AppRuntime.create();
+const codec = runtime.codec;
 const svg = (body: string, attributes = ''): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}>${body}</svg>`;
 
@@ -127,7 +127,7 @@ test('XML declarations, comments and namespace prefixes are accepted', () => {
 
 test('repository distinguishes read/parse failures and atomically replaces saved files', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'se-lab01-svg-'));
-  const repository = new LocalSvgRepository();
+  const repository = AppRuntime.create().repository;
   try {
     const target = join(directory, 'drawing.svg');
     await writeFile(target, 'previous content');

@@ -1,0 +1,40 @@
+# All 19 commands and 6 built-in shapes
+init
+canvas
+canvas 500 350
+create g scene
+create rect r1 10 20 100 50 #4a90d9 in scene
+create circle c1 80 90 15 red in scene
+create ellipse e1 120 140 30 20 in scene
+create line l1 0 0 100 100 black in scene
+create text t1 25 45 "中文 & 引号 \"label\"" in scene
+
+create g sub in scene
+create rect r2 5 6 10 10 in sub
+tree
+tree scene
+show r1
+show t1
+move scene 10 -5
+scale scene 2
+set r1 fill #f5a623
+set r1 stroke black
+set r1 stroke-width 2
+set t1 text "新内容"
+create rect extra 1 2 3 4
+group combined r1 extra
+front combined
+back combined
+addto sub extra
+ungroup sub
+delete extra
+undo
+redo
+help
+save all.svg
+save copy.svg
+save
+read cr-roundtrip.svg
+save cr-out.svg
+read cr-out.svg
+tree
