@@ -175,6 +175,7 @@ Git 开发过程保留方案、领域、命令与 IO、测试、文档等五次�
 
 - 完整接口参考：[Phase 2 扩展接口文档](phase2-extension-api.md)
 - 需求与计划归档：[Phase 2 作业原文](../docx/phase_cli_2-研-1.md) · [成员 A 实施计划](../docx/phase2-cli-kernel.md)
+- 代码度量报告（Git 历史自动生成）：[CLI 重构度量报告](../docs/metrics/README.md) · [文件清单与职责](../docs/metrics/file-inventory.md)（运行 `npm run metrics` 从 `final` 对比 `p2` 或当前 `HEAD` 复现）
 
 ## 扩展点清单
 
