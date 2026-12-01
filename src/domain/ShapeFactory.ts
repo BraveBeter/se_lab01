@@ -3,7 +3,7 @@ import type { ShapeProvider } from './ShapeProvider.js';
 
 /** Registry-backed shape factory that dispatches strictly through registered ShapeProvider instances. */
 export class ShapeFactory {
-  private readonly providers = new Map<string, ShapeProvider>();
+  constructor(private readonly providers = new Map<string, ShapeProvider>()) {}
 
   register(provider: ShapeProvider): void {
     this.validateProvider(provider);

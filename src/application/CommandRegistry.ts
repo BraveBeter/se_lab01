@@ -3,7 +3,7 @@ import type { CommandProvider } from './CommandProvider.js';
 
 /** Registry of CommandProvider extensions used by CommandParser and HelpCommand. */
 export class CommandRegistry {
-  private readonly providers = new Map<string, CommandProvider>();
+  constructor(private readonly providers = new Map<string, CommandProvider>()) {}
 
   register(provider: CommandProvider): void {
     this.validateProvider(provider);

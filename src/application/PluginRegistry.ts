@@ -1,5 +1,7 @@
 import { ShapeFactory } from '../domain/ShapeFactory.js';
+import type { ShapeProvider } from '../domain/ShapeProvider.js';
 import type { AttributeHandler } from './AttributeHandler.js';
+import type { CommandProvider } from './CommandProvider.js';
 import { CommandRegistry } from './CommandRegistry.js';
 import type { Plugin, PluginManifestContributes, RegistrationCategory } from './PluginContext.js';
 import { StagedPluginContext } from './StagedPluginContext.js';
@@ -7,10 +9,16 @@ import type { EditorEvent, TreeDecorator } from './TreeDecorator.js';
 
 const CATEGORIES: readonly RegistrationCategory[] = ['shapes', 'commands', 'decorators', 'attributes'];
 
+function publish<T>(target: Map<string, T>, names: readonly string[], providers: readonly T[]): void {
+  providers.forEach((provider, index) => target.set(names[index]!, provider));
+}
+
 /** Per-instance extension registry coordinating committed extensions and transactional plugin staging. */
 export class PluginRegistry {
-  readonly shapes = new ShapeFactory();
-  readonly commands = new CommandRegistry();
+  private readonly shapeProviders = new Map<string, ShapeProvider>();
+  private readonly commandProviders = new Map<string, CommandProvider>();
+  readonly shapes = new ShapeFactory(this.shapeProviders);
+  readonly commands = new CommandRegistry(this.commandProviders);
   private readonly decorators = new Map<string, TreeDecorator>();
   private readonly attributeHandlers = new Map<string, AttributeHandler>();
 
@@ -34,23 +42,17 @@ export class PluginRegistry {
   beginStaging(): StagedPluginContext {
     return new StagedPluginContext({
       hasCommitted: (category, name) => this.has(category, name),
-      commit: (staged) => {
-        for (const shape of staged.shapes) {
-          if (this.has('shapes', shape.type)) throw new Error(`duplicate registration: shapes/${shape.type}`);
+      commit: (staged, names) => {
+        for (const category of CATEGORIES) {
+          for (const name of names[category]) {
+            if (this.has(category, name)) throw new Error(`duplicate registration: ${category}/${name}`);
+          }
         }
-        for (const command of staged.commands) {
-          if (this.has('commands', command.name)) throw new Error(`duplicate registration: commands/${command.name}`);
-        }
-        for (const decorator of staged.decorators) {
-          if (this.has('decorators', decorator.name)) throw new Error(`duplicate registration: decorators/${decorator.name}`);
-        }
-        for (const handler of staged.attributes) {
-          if (this.has('attributes', handler.name)) throw new Error(`duplicate registration: attributes/${handler.name}`);
-        }
-        for (const shape of staged.shapes) this.shapes.register(shape);
-        for (const command of staged.commands) this.commands.register(command);
-        for (const decorator of staged.decorators) this.decorators.set(decorator.name, decorator);
-        for (const handler of staged.attributes) this.attributeHandlers.set(handler.name, handler);
+        // Publish by verified keys only. No plugin code can fail halfway through these writes.
+        publish(this.shapeProviders, names.shapes, staged.shapes);
+        publish(this.commandProviders, names.commands, staged.commands);
+        publish(this.decorators, names.decorators, staged.decorators);
+        publish(this.attributeHandlers, names.attributes, staged.attributes);
       },
     });
   }
