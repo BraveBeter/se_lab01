@@ -241,12 +241,33 @@ PLG --> EXT : 仅依赖公开抽象与扩展点
 | --- | --- | --- |
 | 四类扩展点接口、默认装配迁移、Phase 1 字节回归与接口文档 | **已完成（已合入 `main`）** | 成员 A（见扩展点清单、[phase2-extension-api.md](phase2-extension-api.md)） |
 | `docs/metrics/` 生成脚本与「框架可扩展」初始度量 | **已完成（待 `p2` 后刷新）** | [GenerateMetrics.ts](../scripts/GenerateMetrics.ts) 与 [docs/metrics/README.md](../docs/metrics/README.md)；打 `p2` 后运行 `npm run metrics` 即可对比 `final..p2` |
-| ADR（≥ 3 条） | **已完成 ADR 1，待补其余 ADR** | 已交付 [ADR 0001](adr/0001-attribute-handler-transaction.md)；读回降级 / dirty 语义与祖先传播 / 清单校验时机等 ADR 由成员 B/C 补充 |
-| 正式插件（`stats`、`dir`、`box`、`modified-star`）、配置加载器、`plugins.config.json` 与双装配对比、VSCode 扩展 A.1–A.3、tag `p2` | **待后续节点完成** | 分别由成员 B/C/D 基于本仓库公开接口完成并由成员 B 统筹打 `p2` 标签 |
+| ADR（≥ 3 条） | **ADR 0001、0003、0004 已编写** | 见 ADR 索引 |
+| `box`、`modified-star`、Phase 1 §6.1 回放 | **成员 C 已完成实现与独立验收** | 见下方成员 C 交付记录 |
+| 配置加载器、`plugins.config.json` 与双装配对比、`stats`、`dir`、VSCode 扩展 A.1–A.3、tag `p2` | **待后续节点完成** | 成员 B/D 集成，成员 B 统筹打 `p2` 标签 |
 
 ## ADR 索引
 
 - [ADR 0001：AttributeHandler 访问契约、冲突裁决与事务回滚](adr/0001-attribute-handler-transaction.md)
+- [ADR 0003：box 的 SVG 读回与复合结构](adr/0003-box-readback-and-invariants.md)
+- [ADR 0004：modified-star 的保存点和标签顺序](adr/0004-modified-star-save-point.md)
+
+### 成员 C 交付与验收
+
+`box` 包注册 `box`、`box-attributes`、`box-type-label`。`modified-star` 包独立注册 `modified-star`。两个包的默认导出和 `package.json` 清单可用同一条 `AppRuntime.activatePlugin` 路径核验。 [box 插件](../src/plugins/box/) · [modified-star 插件](../src/plugins/modified-star/)
+
+| 验收项 | 命令与证据 |
+| --- | --- |
+| 插件独立测试 | `node --import tsx --test tests/box-plugin.test.ts tests/modified-star.test.ts` |
+| CLI 回放 | `node --import tsx --test tests/member-c-transcript.test.ts`。回放断言退出码为 0、stderr 为空，以及 stdout 与预期文件逐字节一致。§6.1 还比较生成的 SVG。 |
+| 兼容性 | `npm run check` 执行类型检查、插件测试、Phase 1 冻结回归及生产构建。基线为 `83e7a06` 的 63 项测试，成员 C 新增 14 项。 |
+| 方式 A | 基于 `83e7a06` 的演示提交新增 `box` 包与独立测试，只修改一个既有运行文件 `src/presentation/main.ts`。提交差异检查确认内核、渲染器和内置提供者的差异为空。以 `--with-box --script <命令文件>` 分别运行源码和生产构建，stdout、stderr 和 SVG 一致，退出码均为 0。 [方式 A 提交](https://github.com/BraveBeter/se_lab01/commit/c91fe24) |
+| 方式 B | 两个模块及清单已通过独立注册检查。待通用加载器合入后，从相同上游基线制作 A/B 接入提交、核验零差异范围，并在相同工作目录比较两者的 stdout、stderr、退出码和 SVG。 |
+
+§6.1 版本 B 使用 [命令输入](transcript/phase1-box.commands)、[预期 stdout](transcript/phase1-box.stdout.txt) 和 [预期 SVG](transcript/phase1-box.expected.svg)。双标签会话使用 [命令输入](transcript/phase2-box-star.commands) 和 [预期 stdout](transcript/phase2-box-star.stdout.txt)。
+
+AI 协作核验中，最初拟将插件包的 `main` 指向编译后的 `index.js`。在源码模式用 `createRequire().resolve()` 验证时出现 DEP0128，因为源码目录只有 `index.ts`。去掉冗余字段后，源码目录和编译目录分别按各自的默认索引解析。回放预期保留现有 `tree` 对显式 `stroke=black` 的输出，按真实 CLI 的格式逐字节核验。
+
+完整回归还发现原度量测试将 `HEAD` 的插件数固定为 0。测试改为按 Git 文件清单验证 `HEAD`，保留对 `final` 的固定断言，适用于后续成员继续加入插件。
 
 ## Phase 2 过程记录与一致性自查
 

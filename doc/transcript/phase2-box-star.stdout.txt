@@ -1,0 +1,20 @@
+canvas 800x600 created
+box#n1 created (g#n1 + rect#n1-rect + text#n1-label)
+svg (800x600) *
+└── g#n1 (box) *
+    ├── rect#n1-rect  x=120 y=100 w=160 h=60 fill=#4a90d9 *
+    └── text#n1-label  (140,135) "开始" *
+saved to labels.svg (3 elements)
+box#n1 label updated: "开始 v2"
+svg (800x600) *
+└── g#n1 (box)
+    ├── rect#n1-rect  x=120 y=100 w=160 h=60 fill=#4a90d9
+    └── text#n1-label  (140,135) "开始 v2" *
+box#n1 label restored: "开始"
+g#n1 (box)
+├── rect#n1-rect  x=120 y=100 w=160 h=60 fill=#4a90d9
+└── text#n1-label  (140,135) "开始"
+box#n1 label updated: "开始 v2"
+g#n1 (box)
+├── rect#n1-rect  x=120 y=100 w=160 h=60 fill=#4a90d9
+└── text#n1-label  (140,135) "开始 v2" *

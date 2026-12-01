@@ -1,0 +1,11 @@
+# box-type-label 和 modified-star 按此顺序注册
+init
+create box n1 120 100 160 60 "开始"
+tree
+save labels.svg
+set n1 label "开始 v2"
+tree
+undo
+tree n1
+redo
+tree n1
