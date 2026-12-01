@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MetricsGenerator } from '../scripts/GenerateMetrics.js';
@@ -20,6 +21,7 @@ test('FileClassifier separates kernel, assembly, plugin, vscode, and excluded pa
   assert.equal(classifier.classify('src/loader/ConfigLoader.ts'), 'assembly');
 
   assert.equal(classifier.classify('plugins/box/index.ts'), 'plugin');
+  assert.equal(classifier.classify('src/plugins/box/index.ts'), 'plugin');
   assert.equal(classifier.classify('packages/plugin-stats/src/index.ts'), 'plugin');
 
   assert.equal(classifier.classify('vscode-extension/src/extension.ts'), 'vscode');
@@ -90,16 +92,25 @@ test('CyclomaticAnalyzer ignores comments, strings, optional chaining, and TS op
 test('MetricsGenerator computes exact final..HEAD CLI metrics and isolates VSCode files', () => {
   const generator = new MetricsGenerator(projectRoot);
   const report = generator.collect('final', 'HEAD');
+  const classifier = new FileClassifier();
+  const sourcePaths = (ref: string) =>
+    execFileSync('git', ['ls-tree', '-rz', '--name-only', ref], { cwd: projectRoot, encoding: 'utf8' })
+      .split('\0')
+      .map(path => ({ path, category: classifier.classify(path) }));
+  const isCli = (file: { category: string }): boolean => file.category !== 'excluded' && file.category !== 'vscode';
+  const baseline = sourcePaths('final').filter(isCli);
+  const target = sourcePaths('HEAD');
+  const targetCli = target.filter(isCli);
 
   assert.equal(report.categories.kernel.base.files, 41);
   assert.equal(report.categories.assembly.base.files, 1);
   assert.equal(report.categories.plugin.base.files, 0);
   assert.equal(report.cliTotals.base.files, 42);
 
-  assert.equal(report.categories.kernel.target.files, 53);
-  assert.equal(report.categories.assembly.target.files, 10);
-  assert.equal(report.categories.plugin.target.files, 0);
-  assert.equal(report.cliTotals.target.files, 63);
+  for (const category of ['kernel', 'assembly', 'plugin'] as const) {
+    assert.equal(report.categories[category].target.files, targetCli.filter(file => file.category === category).length);
+  }
+  assert.equal(report.cliTotals.target.files, targetCli.length);
 
   assert.equal(
     report.cliTotals.target.totalLines - report.cliTotals.base.totalLines,
@@ -110,6 +121,7 @@ test('MetricsGenerator computes exact final..HEAD CLI metrics and isolates VSCod
     report.cliTotals.delta.cyclomaticComplexity,
   );
   assert.equal(report.vscodeIsolated.baseFiles, 0);
-  assert.equal(report.vscodeIsolated.targetFiles, 0);
-  assert.equal(report.deltas.length, 63);
+  assert.equal(report.vscodeIsolated.targetFiles, target.filter(file => file.category === 'vscode').length);
+  const expectedDeltaPaths = [...new Set([...baseline, ...targetCli].map(file => file.path))].sort();
+  assert.deepEqual(report.deltas.map(file => file.path), expectedDeltaPaths);
 });
