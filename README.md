@@ -22,6 +22,7 @@ npm run cli
 ```sh
 npm run cli -- --help
 npm run cli -- --script examples/flowchart.commands
+npm run cli -- --config plugins.config.json --script examples/flowchart.commands
 npm run check
 npm run metrics
 ```
@@ -72,11 +73,11 @@ set 支持 fill/stroke/stroke-width、对应类型的几何属性，以及 text 
 
 ## 实现边界
 
-默认内置装配保持 Phase 1 兼容范围：只内置 `rect`/`circle`/`ellipse`/`line`/`text`/`g`，未加载外部插件时不内置 `box`、`stats`、`dir`、`modified-star`、配置加载器、`path`、`tspan` 或完整 SVG/CSS；扩展能力通过下节的四个插件扩展点接入。输入要求 SVG 命名空间；根尺寸支持无单位数值或 px。缺 id 自动补名并警告，未知元素和畸形输入报错。
+默认内置装配保持 Phase 1 兼容范围：只内置 `rect`/`circle`/`ellipse`/`line`/`text`/`g`，未加载外部插件时不内置 `box`、`stats`、`dir`、`modified-star`、`path`、`tspan` 或完整 SVG/CSS；扩展能力通过下节的四个插件扩展点接入。输入要求 SVG 命名空间；根尺寸支持无单位数值或 px。缺 id 自动补名并警告，未知元素和畸形输入报错。
 
 transform、字体属性、根 viewBox 等可保留，几何操作使用局部坐标。group/addto/ungroup 不重算世界坐标或补偿父级样式，重挂后可能改变视觉效果；scale 不修改 font-size 等样式。group 在画布根末尾创建并按原树顺序收编；按任务约定，根级组禁止 ungroup。
 
-`npm run check` 包含严格类型检查、全部行为与契约测试及生产构建，当前 63 项测试通过；具体核验范围与 Git 状态见 [工程记录](doc/README.md) 和 [Phase 1 复核报告](doc/requirement-checklist.md)。
+`npm run check` 包含严格类型检查、全部行为与契约测试及生产构建。具体核验范围见 [工程记录](doc/README.md) 和 [Phase 1 复核报告](doc/requirement-checklist.md)。
 
 ## 可视化命令回放（附加展示）
 
@@ -109,4 +110,14 @@ npm run cli -- --script examples/flowchart-polished.commands
 - CLI 代码度量报告（由 `npm run metrics` 从 Git 历史自动生成）：[docs/metrics/README.md](docs/metrics/README.md) · [文件清单与职责](docs/metrics/file-inventory.md)
 - 需求与实施计划归档：[docx/phase_cli_1.md](docx/phase_cli_1.md) · [docx/phase_cli_2-研-1.md](docx/phase_cli_2-研-1.md) · [docx/phase2-cli-kernel.md](docx/phase2-cli-kernel.md)
 
-运行 `npm run check` 可执行严格 TypeScript 检查、63 项自动化测试（34 项 Phase 1 行为测试 + 6 项 Phase 1 冻结字节基线与 DemoBuilder 校验 + 20 项 Phase 2 扩展点/树装饰/容器/属性事务/集成测试 + 3 项代码度量测试）及生产构建。
+成员 A 的基线包含 63 项自动化测试，覆盖 Phase 1 行为与字节基线、Phase 2 内核契约和代码度量。
+
+## Phase 2 双装配加载器（成员 B）
+
+不带 `--config` 时，CLI 使用启动文件中的插件列表。带 `--config <文件>` 时，CLI 使用该文件中的列表。两种入口都预装内置命令和图形。仓库自带的列表均为空。
+
+成员 C、D 可以参照测试插件提供可导入的包入口、默认导出的同步 `activate(ctx, options)` 和 `package.json` 中的 `contributes`。运行以下命令可验证加载失败回滚、两种装配的 CLI 输出及 SVG 字节一致性。参见[配置格式与代码接入说明](doc/README.md#双装配使用方法)。
+
+```sh
+node --import tsx --test tests/plugin-loader.test.ts tests/plugin-assembly-cli.test.ts
+```

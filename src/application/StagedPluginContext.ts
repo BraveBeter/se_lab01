@@ -1,8 +1,10 @@
 import type { ShapeProvider } from '../domain/ShapeProvider.js';
 import type { AttributeHandler } from './AttributeHandler.js';
 import type { CommandProvider } from './CommandProvider.js';
-import type { PluginContext, PluginManifestContributes, RegistrationCategory } from './PluginContext.js';
+import type { PluginContext, RegistrationCategory } from './PluginContext.js';
 import type { TreeDecorator } from './TreeDecorator.js';
+
+type RegisteredNames = Readonly<Record<RegistrationCategory, readonly string[]>>;
 
 /** Committed lookup callbacks plus commit callback provided by PluginRegistry. */
 export interface StagingCommitTarget {
@@ -12,7 +14,7 @@ export interface StagingCommitTarget {
     readonly commands: readonly CommandProvider[];
     readonly decorators: readonly TreeDecorator[];
     readonly attributes: readonly AttributeHandler[];
-  }): void;
+  }, names: RegisteredNames): void;
 }
 
 /** Transactional PluginContext that validates, buffers, and atomically commits or rolls back registrations. */
@@ -106,7 +108,7 @@ export class StagedPluginContext implements PluginContext {
     this.attributes.push(handler);
   }
 
-  getRegisteredContributes(): Required<PluginManifestContributes> {
+  getRegisteredContributes(): RegisteredNames {
     return {
       shapes: Object.freeze([...this.shapeNames]),
       commands: Object.freeze([...this.commandNames]),
@@ -117,12 +119,27 @@ export class StagedPluginContext implements PluginContext {
 
   commit(): void {
     this.ensureOpen();
+    // Plugins retain their objects. Recheck them after activation and before publishing any category.
+    const checked = new StagedPluginContext(this.target);
+    for (const shape of this.shapes) checked.registerShape(shape);
+    for (const command of this.commands) checked.registerCommand(command);
+    for (const decorator of this.decorators) checked.registerTreeDecorator(decorator);
+    for (const handler of this.attributes) checked.registerAttributeHandler(handler);
+    const names = this.getRegisteredContributes();
+    const current = checked.getRegisteredContributes();
+    for (const category of ['shapes', 'commands', 'decorators', 'attributes'] as const) {
+      for (const [index, name] of names[category].entries()) {
+        if (name !== current[category][index]) {
+          throw new Error(`registration name changed: ${category}/${name} -> ${current[category][index]}`);
+        }
+      }
+    }
     this.target.commit({
       shapes: this.shapes,
       commands: this.commands,
       decorators: this.decorators,
       attributes: this.attributes,
-    });
+    }, names);
     this.closed = true;
   }
 

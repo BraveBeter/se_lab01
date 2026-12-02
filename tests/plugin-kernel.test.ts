@@ -247,6 +247,64 @@ test('PluginRegistry verifies declared contributes and rolls back on manifest mi
   assert.equal(runtime.registry.has('shapes', 'square'), true);
 });
 
+test('registered names must still match the original manifest in every category at commit', () => {
+  for (const category of ['shapes', 'commands', 'decorators', 'attributes'] as const) {
+    const registry = new PluginRegistry();
+    let name = 'original';
+    const names = { [category]: ['original'] };
+    assert.throws(() => registry.activatePlugin({
+      activate(ctx) {
+        switch (category) {
+          case 'shapes':
+            ctx.registerShape({
+              get type() { return name; }, svgTag: 'rect', isContainer: false,
+              create: () => { throw new Error('unused'); }, fromSvg: () => { throw new Error('unused'); },
+            });
+            break;
+          case 'commands':
+            ctx.registerCommand({
+              get name() { return name; }, usage: 'original', description: 'test',
+              create: () => new PingCommand([]),
+            });
+            break;
+          case 'decorators':
+            ctx.registerTreeDecorator({ get name() { return name; }, decorate: () => undefined });
+            break;
+          case 'attributes':
+            ctx.registerAttributeHandler({ get name() { return name; }, handles: () => false, apply: () => {} });
+            break;
+        }
+        name = 'renamed';
+      },
+    }, undefined, names), /registration name changed/);
+    assert.equal(registry.has(category, 'original'), false);
+    assert.equal(registry.has(category, 'renamed'), false);
+  }
+});
+
+test('a provider that becomes invalid before commit leaves no earlier registrations behind', async () => {
+  const runtime = AppRuntime.create();
+  const provider = { name: 'ping', usage: 'ping', description: 'test', create: () => new PingCommand([]) };
+  assert.throws(() => runtime.activatePlugin({
+    activate(ctx) {
+      ctx.registerShape(new SquareShapeProvider());
+      ctx.registerCommand(provider);
+      Reflect.deleteProperty(provider, 'description');
+    },
+  }), /invalid command provider "ping"/);
+  assert.equal(runtime.registry.has('shapes', 'square'), false);
+  assert.equal(runtime.registry.has('commands', 'ping'), false);
+  assert.equal(runtime.registry.has('commands', 'help'), true);
+  runtime.activatePlugin({
+    activate(ctx) {
+      ctx.registerShape(new SquareShapeProvider());
+      ctx.registerCommand({ ...provider, description: 'valid on retry' });
+    },
+  });
+  assert.deepEqual(await runtime.runner.run('ping'), ['pong']);
+  assert.equal(runtime.registry.has('shapes', 'square'), true);
+});
+
 test('empty PluginRegistry and invalid contract inputs fail with expected diagnostic errors', () => {
   const empty = new PluginRegistry();
   assert.throws(

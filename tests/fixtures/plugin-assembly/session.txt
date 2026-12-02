@@ -1,0 +1,5 @@
+shadow
+ping
+init 40 30
+create rect r1 1 2 3 4 red
+save result.svg

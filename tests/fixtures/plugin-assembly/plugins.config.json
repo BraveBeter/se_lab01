@@ -1,0 +1,6 @@
+{
+  "plugins": [
+    { "module": "./ping", "options": { "command": "shadow", "reply": "leaked command" } },
+    { "module": "./ping", "options": { "command": "ping", "reply": "pong from options" } }
+  ]
+}
