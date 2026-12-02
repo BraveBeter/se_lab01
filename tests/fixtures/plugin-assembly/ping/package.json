@@ -1,0 +1,6 @@
+{
+  "name": "fixture-ping",
+  "type": "module",
+  "exports": "./index.js",
+  "contributes": { "commands": ["ping"] }
+}

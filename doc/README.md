@@ -234,7 +234,7 @@ PLG --> EXT : 仅依赖公开抽象与扩展点
 
 ### 装配路径支持与第 7 节交付对照
 
-- **方式 A / 方式 B 统一注册路径**：内核与默认装配通过 [AppRuntime.activatePlugin()](../src/assembly/AppRuntime.ts) 与 [PluginRegistry.activatePlugin()](../src/application/PluginRegistry.ts) 对外暴露同一条暂存校验与注册通道；方式 A 在组合根调用 `activatePlugin(plugin)`，方式 B 由成员 B 的外层加载器解析 `plugins.config.json` 与插件 `package.json` 的 `contributes` 后传入 `activatePlugin(plugin, options, contributes)`，两条路径共享完全相同的 `StagedPluginContext` 校验、清单比对与回滚逻辑。
+- 两种装配都由 [PluginLoader.ts](../src/assembly/loader/PluginLoader.ts) 读取插件包清单，将插件、选项、声明三者一起传给 [AppRuntime.activatePlugin()](../src/assembly/AppRuntime.ts)。注册表先暂存本次激活的全部注册，核对四类名称集合后一次提交。单个插件失败时 CLI 输出一行诊断，继续处理下一项。
 - **阶段交付状态对照（第 7 节）**：
 
 | 第 7 节交付项 | 当前状态 | 负责方与说明 |
@@ -242,8 +242,17 @@ PLG --> EXT : 仅依赖公开抽象与扩展点
 | 四类扩展点接口、默认装配迁移、Phase 1 字节回归与接口文档 | **已完成（已合入 `main`）** | 成员 A（见扩展点清单、[phase2-extension-api.md](phase2-extension-api.md)） |
 | `docs/metrics/` 生成脚本与「框架可扩展」初始度量 | **已完成（待 `p2` 后刷新）** | [GenerateMetrics.ts](../scripts/GenerateMetrics.ts) 与 [docs/metrics/README.md](../docs/metrics/README.md)；打 `p2` 后运行 `npm run metrics` 即可对比 `final..p2` |
 | ADR（≥ 3 条） | **ADR 0001、0003、0004 已编写** | 见 ADR 索引 |
+| 双装配入口、配置与失败回滚 | **已用独立测试插件验证** | 成员 B，见[加载器测试](../tests/plugin-loader.test.ts)与[双装配 CLI 测试](../tests/plugin-assembly-cli.test.ts) |
 | `box`、`modified-star`、Phase 1 §6.1 回放 | **成员 C 已完成实现与独立验收** | 见下方成员 C 交付记录 |
-| 配置加载器、`plugins.config.json` 与双装配对比、`stats`、`dir`、VSCode 扩展 A.1–A.3、tag `p2` | **待后续节点完成** | 成员 B/D 集成，成员 B 统筹打 `p2` 标签 |
+| `stats`、`dir`、VSCode 扩展 A.1–A.3、tag `p2` | **待后续节点完成** | 由成员 B/D 联调，成员 B 统筹打 `p2` 标签 |
+
+### 双装配使用方法
+
+**方式 A**　在 [main.ts](../src/presentation/main.ts) 的 `plugins` 数组中添加条目。例如，安装名为 `@team/example` 的插件后，可添加 `{ module: '@team/example', load: () => import('@team/example'), options: { label: 'demo' } }`。两个字段指向同一插件包，`module` 用于定位清单，字面量 `import` 给出类型可检查的代码入口。延迟执行导入使单个包求值失败时其他插件仍可启动。运行 `npm run cli` 即可使用该列表。[可运行的测试组合根](../tests/fixtures/plugin-assembly/code-main.ts)
+
+**方式 B**　在 [plugins.config.json](../plugins.config.json) 中写入插件列表，例如 `{"plugins":[{"module":"@team/example","options":{"label":"demo"}}]}`。运行 `npm run cli -- --config plugins.config.json`，可与 `--script <file>` 或 `--help` 合用。相对路径以配置文件所在目录为基准，包名从该目录解析。宿主先校验整份配置，再按数组顺序加载。`enabled: false` 跳过模块解析和求值。语法或结构有误时打印 `error: invalid plugin config` 并以内置能力启动。
+
+插件默认导出含同步 `activate(ctx, options)` 的对象。两种入口均将各条目的 `options` 对象作为第二个参数传入，省略时为 `undefined`。包清单的 `contributes` 使用 `shapes`、`commands`、`decorators`、`attributes` 四个名称数组，各类缺省为空。插件自身求值或导入依赖失败会得到 `plugin failed to load` 诊断，激活中抛错会得到 `plugin failed to activate` 诊断。[测试插件清单](../tests/fixtures/plugin-assembly/ping/package.json)
 
 ## ADR 索引
 

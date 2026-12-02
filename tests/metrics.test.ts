@@ -89,6 +89,17 @@ test('CyclomaticAnalyzer ignores comments, strings, optional chaining, and TS op
   assert.equal(multiMetrics.maxFunctionComplexity, 2);
 });
 
+test('MetricsGenerator reproduces the initial Phase 2 kernel snapshot and isolates VSCode files', () => {
+  const generator = new MetricsGenerator(projectRoot);
+  const report = generator.collect('final', '6adb54e591ec4e485192c32114779e039c4904c7');
+  assert.equal(report.categories.kernel.target.files, 53);
+  assert.equal(report.categories.assembly.target.files, 10);
+  assert.equal(report.categories.plugin.target.files, 0);
+  assert.equal(report.cliTotals.target.files, 63);
+  assert.equal(report.vscodeIsolated.targetFiles, 0);
+  assert.equal(report.deltas.length, 63);
+});
+
 test('MetricsGenerator computes exact final..HEAD CLI metrics and isolates VSCode files', () => {
   const generator = new MetricsGenerator(projectRoot);
   const report = generator.collect('final', 'HEAD');
