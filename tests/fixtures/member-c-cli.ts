@@ -1,12 +1,13 @@
-import { AppRuntime } from '../../src/assembly/AppRuntime.js';
-import box, { boxContributes } from '../../src/plugins/box/index.js';
-import modifiedStar, { modifiedStarContributes } from '../../src/plugins/modified-star/index.js';
+import { startCli } from '../../src/assembly/startCli.js';
 
-const runtime = AppRuntime.create();
-runtime.activatePlugin(box, undefined, boxContributes);
+const box = {
+  module: new URL('../../src/plugins/box/', import.meta.url).href,
+  load: () => import('../../src/plugins/box/index.js'),
+};
+const star = {
+  module: new URL('../../src/plugins/modified-star/', import.meta.url).href,
+  load: () => import('../../src/plugins/modified-star/index.js'),
+};
 const args = process.argv.slice(2);
-if (args[0] === '--with-star') {
-  runtime.activatePlugin(modifiedStar, undefined, modifiedStarContributes);
-  args.shift();
-}
-await runtime.cli.start(args);
+const withStar = args[0] === '--with-star';
+await startCli(withStar ? args.slice(1) : args, withStar ? [box, star] : [box]);

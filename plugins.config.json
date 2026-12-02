@@ -1,3 +1,6 @@
 {
-  "plugins": []
+  "plugins": [
+    { "module": "./src/plugins/box" },
+    { "module": "./src/plugins/modified-star" }
+  ]
 }
